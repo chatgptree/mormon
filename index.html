@@ -56,7 +56,7 @@ button{touch-action:manipulation}
     <ol class="how">
       <li>Everyone types their name on their own phone and gets a surprise doorbell. Every doorbell makes a different sound.</li>
       <li>The host reads the question aloud, then switches on the doorbells.</li>
-      <li>Everyone races to ring their doorbell. The game records who was first, second, third and so on.</li>
+      <li>Everyone races to ring their doorbell. The game records everyone's first ring, in order. After that, ring as much as you like until the next question.</li>
       <li>The first person answers on their phone. If they're wrong, the next in line gets a go.</li>
       <li>The last round is worth double.</li>
     </ol>
@@ -107,8 +107,9 @@ button{touch-action:manipulation}
   #buzz .face{width:112px;height:112px;overflow:visible;transform:scale(1.55) translateY(15%)}#buzz .face .push,#buzz .face>path:first-child{display:none}
   #buzz span{flex:none;display:grid;place-items:center;width:128px;height:128px;border-radius:50%;color:var(--ink);font:900 24px/1.05 Montserrat,sans-serif;background:radial-gradient(circle at 40% 32%,#fff 8%,#ffe9a8 45%,#e5b94d);border:7px solid #fff;box-shadow:0 0 0 3px var(--line),0 0 26px 10px #ffe28a,0 7px 0 3px #0006}
   #buzz:active span{transform:translateY(6px);box-shadow:0 0 0 3px var(--line),0 0 30px 14px #ffe28a}
+  #buzz.rung{position:static;min-height:104px}#buzz.rung span{width:80px;height:80px;font-size:16px;border-width:5px}#buzz.rung .face{width:64px;height:64px}
   #buzz:disabled{opacity:1;position:static}
-  @media(max-width:600px){#quiz{gap:14px;padding-top:14px}#opts{gap:8px}.opt{min-height:56px;padding:6px 12px}.opt i{width:36px;height:36px}#buzz{min-height:140px}#buzz span{width:108px;height:108px;font-size:21px}#buzz:disabled span{font-size:17px}#buzz .face{width:90px;height:90px}}#buzz:disabled span{background:#d8d3c6;box-shadow:0 0 0 3px var(--line);font-size:19px}
+  @media(max-width:600px){#quiz{gap:14px;padding-top:14px}#opts{gap:8px}.opt{min-height:56px;padding:6px 12px}.opt i{width:36px;height:36px}#buzz{min-height:140px}#buzz span{width:108px;height:108px;font-size:21px}#buzz:disabled span{font-size:17px}#buzz .face{width:90px;height:90px}#buzz.rung{min-height:84px;padding-block:4px}#buzz.rung span{width:66px;height:66px;font-size:14px}#buzz.rung .face{width:46px;height:46px}#queue{gap:6px}#queue li{padding:2px 12px;font-size:17px}#queue .face{width:34px;height:34px}}#buzz:disabled span{background:#d8d3c6;box-shadow:0 0 0 3px var(--line);font-size:19px}
   #verdict{font-weight:800;font-size:19px}#board span{display:flex;align-items:center;gap:6px}#board em{font-style:normal;font-size:15px}
   #opts i{flex:none;width:44px;height:44px;border-radius:50%;background:var(--gold);display:grid;place-items:center;font:900 20px Montserrat,sans-serif}
   #opts.rev li{background:var(--pale)}#opts.rev li.ok{border-color:var(--ink);background:var(--ink);color:#fff}#opts.rev li.ok i{color:var(--ink)}
@@ -122,9 +123,9 @@ button{touch-action:manipulation}
   <p id="intro"></p>
   <h2 id="qt" tabindex="-1"></h2>
   <ol id="opts"></ol>
-  <ol id="queue" aria-label="Doorbell order"></ol>
   <p id="verdict" role="status"></p>
   <button id="buzz" hidden></button>
+  <ol id="queue" aria-label="Doorbell order"></ol>
   <div id="ans" hidden>
     <p id="why"></p>
     <p id="show"></p>
@@ -411,22 +412,22 @@ const AV=[
 ["Trumpet","Toot toot-toot",'<path d="M13 17h19q6-1 10-8v20q-4-7-10-8H13z" fill="#f3d27a"/><path d="M20 20v6q0 3 3 3h6q3 0 3-3v-6" fill="none" stroke="#f3d27a" stroke-width="3"/><path d="M22 10v7M26 10v7M30 10v7" stroke="#fff" stroke-width="2"/>',[["sawtooth",[392],0,.16,2600],["sawtooth",[523],.17,.16,2600],["sawtooth",[784],.34,.7,2800,6,8]],'#c2410c','28px',PL.box],
 ["Spaceship","Woo-ee-woo",'<path d="M22 17a8 9 0 0 1 16 0z" fill="#a5e8ff"/><ellipse cx="30" cy="20" rx="16" ry="6" fill="#d8dde2"/><circle cx="21" cy="20" r="1.8" fill="#e03131"/><circle cx="30" cy="22" r="1.8" fill="#2b8a3e"/><circle cx="39" cy="20" r="1.8" fill="#e03131"/><path d="M25 27l-3 6M35 27l3 6M30 28v6" stroke="#ffe28a" stroke-width="2"/>',[["sine",[420,1500,420,1500,380],0,1.3,0,14,40]],'#0b7285','50%',PL.oval]];
 const face=i=>AV[i]?`<svg class="face" viewBox="0 0 60 60" aria-hidden="true"><path d="${AV[i][6]}" fill="${AV[i][4]}" stroke="#c39a45" stroke-width="2"/>${AV[i][2]}<g class="push"><circle cx="30" cy="45" r="8" fill="#fff"/><circle cx="30" cy="45" r="5.5" fill="#ffe08a" stroke="#c39a45"/></g></svg>`:'';
-let ac,bus;const BUF={};
+let ac,bus,cur;const BUF={};
 for(const k in CLIP)try{BUF[k]=new(window.OfflineAudioContext||webkitOfflineAudioContext)(1,1,44100).decodeAudioData(Uint8Array.from(atob(CLIP[k]),c=>c.charCodeAt(0)).buffer);BUF[k].catch(()=>{});BUF[k].then(b=>BUF[k]=b,()=>{})}catch(e){}
-const play=b=>{const n=ac.createBufferSource();n.buffer=b;n.connect(bus);n.start()};
+const play=b=>{const n=ac.createBufferSource();n.buffer=b;n.connect(cur);n.start()};
 function ctx(){if(!ac){ac=new(window.AudioContext||webkitAudioContext)();bus=ac.createDynamicsCompressor();bus.connect(ac.destination)}if(ac.state!='running')ac.resume()}
 // iPhones only allow sound after a finished tap, so wake it on every one
 for(const t of['touchend','click'])addEventListener(t,()=>{if(role!='solo')try{ctx()}catch(e){}},true);
 function noise(i){try{
  try{navigator.audioSession.type='playback'}catch(e){}
- ctx();const N=AV[i][3];if(typeof N=='string'){const b=BUF[N];b.then?b.then(play).catch(()=>{}):play(b);return}
+ ctx();if(cur)cur.disconnect();cur=ac.createGain();cur.connect(bus);const N=AV[i][3];if(typeof N=='string'){const b=BUF[N];b.then?b.then(play).catch(()=>{}):play(b);return}
  const T=ac.currentTime+.03;
  for(const[w,f,s,d,lp,vr,vd]of N){const o=ac.createOscillator(),g=ac.createGain();let end=g;o.type=w;
   f.forEach((x,k)=>k?o.frequency.exponentialRampToValueAtTime(x,T+s+d*k/(f.length-1)):o.frequency.setValueAtTime(x,T+s));
   if(vr){const l=ac.createOscillator(),lg=ac.createGain();l.frequency.value=vr;lg.gain.value=vd;l.connect(lg).connect(o.frequency);l.start(T+s);l.stop(T+s+d)}
   if(lp){const b=ac.createBiquadFilter();b.type='lowpass';b.frequency.value=lp;o.connect(b).connect(g)}else o.connect(g);
   g.gain.setValueAtTime(.0001,T+s);g.gain.exponentialRampToValueAtTime(.5,T+s+.02);g.gain.exponentialRampToValueAtTime(.0001,T+s+d);
-  end.connect(bus);o.start(T+s);o.stop(T+s+d+.02)}}catch(e){}}
+  end.connect(cur);o.start(T+s);o.stop(T+s+d+.02)}}catch(e){}}
 
 const rid=()=>Math.random().toString(36).slice(2,10);
 const store=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k));localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}};
@@ -487,8 +488,8 @@ function draw(){
    :!S.open?'Listen to the question. The doorbells switch on in a moment.':can?"You're up! Tap your answer above."
    :t>=0?`${up} is answering.${S.wrong.includes(m)?'':nb>=0?` You're number ${nb+1} in line.`:''}`
    :S.buzz.length>S.wrong.length?'Checking who was first…':S.wrong.includes(m)?'Not that one. Someone else can ring.':'Know it? Ring your doorbell!';
-  const z=$('buzz');z.hidden=m<0||S.rev||nb>=0;z.disabled=!S.open;
-  if(m>=0){H('buzz',face(S.avs[m])+`<span>${S.open?'Ring!':'Get ready'}</span>`);z.style.background=AV[S.avs[m]][4];z.style.borderRadius=AV[S.avs[m]][5]}
+  const z=$('buzz');rung=nb>=0||S.rev;z.hidden=m<0;z.disabled=!S.open&&!S.rev;z.classList.toggle('rung',rung);
+  if(m>=0){H('buzz',face(S.avs[m])+`<span>${rung?'Again!':S.open?'Ring!':'Get ready'}</span>`);z.style.background=AV[S.avs[m]][4];z.style.borderRadius=AV[S.avs[m]][5]}
   $('ans').hidden=!S.rev;$('why').textContent=q[4];$('intro').textContent=NOTES[S.q][0];$('intro').hidden=S.rev||S.open;$('show').innerHTML='<b>Good to know for the show</b>'+NOTES[S.q][1];
   $('whoT').textContent='Scored automatically. Tap a name to fix a mistake.';
   H('who',S.names.map((n,i)=>`<button class="badge" data-i="${i}" aria-pressed="${got.includes(i)}">${esc(n)}</button>`).join(''));
@@ -565,10 +566,10 @@ $('lobbyBack').onclick=()=>{role='solo';S=fresh();go('home')};
 $('live').onclick=()=>host(fresh());$('joinLive').onclick=joinAs;
 $('resume').onclick=()=>host(old);
 $('opts').onclick=e=>{const b=e.target.closest('[data-a]');if(!b||S.rev||turn()!=me())return;send({game:S.game,r:S.r,a:+b.dataset.a})};
-const press=()=>{const m=me();if(m<0||!S.open||S.rev||(M.game==S.game&&M.r===S.r)||S.buzz.some(b=>b.i==m))return;
- noise(S.avs[m]);$('buzz').firstElementChild&&($('buzz').lastElementChild.textContent='Rung!');
- send({game:S.game,r:S.r,b:openAt==null?-1:Math.round(performance.now()-openAt),a:null})};
-$('buzz').onpointerdown=press;$('buzz').onclick=press;
+// Only the first ring of a question counts. After that the doorbell is just for fun until the next question.
+const press=()=>{const m=me();if(m<0||!(S.open||S.rev))return;noise(S.avs[m]);
+ if(!S.rev&&!(M.game==S.game&&M.r===S.r)&&!S.buzz.some(b=>b.i==m))send({game:S.game,r:S.r,b:openAt==null?-1:Math.round(performance.now()-openAt),a:null})};
+$('buzz').onpointerdown=press;$('buzz').onclick=e=>{if(!e.detail)press()};
 $('next').onclick=()=>{
  if(S.rev){if(S.q<Q.length-1){S.q++;S.rev=!!S.got[S.q];if(!S.rev)clear();return go('quiz')}S.guess={};return tied().length?go('tie'):rank()}
  if(S.open){reveal();draw();return top_()}
