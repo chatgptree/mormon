@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Book of Mormon family quiz</title>
+<meta name="description" content="A family quiz to play on everyone's phones.">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Figtree:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light;--gold:#f7bd2b;--pale:#fbdc86;--paper:#fff;--ink:#111}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--gold);color:var(--ink);font:17px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2{font-family:"Alfa Slab One",Rockwell,Georgia,serif;font-weight:400;line-height:1.08;margin:0;text-wrap:balance;outline:0}
+h1{font-size:clamp(32px,6vw,52px)}h2{font-size:clamp(26px,4.6vw,42px)}p{margin:0;max-width:62ch}
+section{max-width:1080px;margin:auto;padding:clamp(24px,4vw,48px) max(5vw,16px);display:grid;gap:22px}
+[hidden]{display:none!important}
+button,input{font:inherit;min-height:48px;border-radius:10px;border:0}
+button{cursor:pointer;padding:10px 20px;font-weight:800;background:var(--paper);color:var(--ink)}
+button.go{background:var(--ink);color:var(--paper)}button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}h1:focus-visible,h2:focus-visible{outline:0}
+input{width:100%;padding:8px 14px;background:var(--paper);color:var(--ink);font-size:17px}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.seats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(4px,1.4vw,16px);background:linear-gradient(#2b2b2b,#0c0c0c);border-radius:16px;padding:clamp(16px,3vw,32px) clamp(8px,2vw,28px) 0;overflow:hidden}
+.seat{display:block;padding:0;min-height:0;background:none;color:var(--ink);border-radius:20px 20px 0 0;text-align:center;opacity:1!important}
+.seat svg{display:block;width:100%;height:auto}
+.seat b{display:block;font-size:clamp(12px,2.2vw,16px);background:#fff;color:#111;border-radius:5px;padding:4px 3px;margin:0 2px 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seat b:empty{visibility:hidden}.seat b:empty::after{content:"."}
+button.seat:focus-visible{outline-color:#fff}button.seat:not(:disabled):hover svg{transform:translateY(-6px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.face{width:44px;height:44px;flex:none;vertical-align:middle}
+body.player .host{display:none!important}
+#net{position:sticky;top:0;z-index:2;background:var(--ink);color:#fff;padding:10px 16px;max-width:none;text-align:center}
+button{touch-action:manipulation}
+</style>
+</head>
+<body>
+<p id="net" role="status" hidden>Lost touch with the host. Hang on, trying again…</p>
+
+<section id="home">
+  <div style="display:grid;gap:10px">
+    <h1 tabindex="-1">Book of Mormon family quiz</h1>
+    <p>Twelve questions about the faith and the show, each with a quick introduction. The winner gets a drink and snack combo at the theatre bar, plus first pick of these five seats. Second place picks next, and so on. Everyone goes to the theatre.</p>
+  </div>
+  <div class="seats" id="heroSeats" aria-label="Theatre seats 39 to 43"></div>
+  <style>
+  #names{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+  #names label{font-weight:600;display:grid;gap:4px}
+  .how{margin:0;padding-left:22px;display:grid;gap:6px;max-width:64ch}
+  </style>
+  <p id="conn" role="status">Checking whether phones can connect…</p>
+  <div class="row"><button class="go" id="live" hidden>Play on everyone's phones</button><button class="go" id="joinLive" hidden>Join the game that's open</button><button id="resume" hidden>Resume the last game</button></div>
+  <div id="solo" hidden style="display:grid;gap:12px">
+    <h2>Or play on one screen</h2>
+    <p>Everyone holds up one to four fingers for their answer, and the host taps who got it right. If you're hosting and not playing, leave a name blank and you get the seat nobody picks.</p>
+    <div id="names"></div>
+    <div class="row"><button id="start">Start on one screen</button></div>
+    <p id="err" role="alert"></p>
+  </div>
+</section>
+
+<section id="lobby" hidden>
+  <style>
+  #avs{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
+  #avs button{display:grid;justify-items:center;padding:12px 6px;border:4px solid transparent;line-height:1.3}
+  #avs .face{width:76px;height:76px}#avs span{font-weight:400;font-size:15px}
+  #avs button[aria-pressed=true]{border-color:var(--ink)}#avs button:disabled{opacity:.3}
+  #crew{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+  #crew li{display:flex;gap:12px;align-items:center;background:#fff;border-radius:12px;padding:8px 14px;min-height:60px;font-size:19px}
+  #crew button{margin-left:auto;background:var(--pale);font-size:15px;min-height:44px}
+  #mine{display:grid;gap:12px;justify-items:center;text-align:center;font-size:21px;font-weight:800}
+  #mineFace .face{width:min(52vw,220px);height:auto}
+  </style>
+  <h2 id="lt" tabindex="-1"></h2>
+  <div class="host" style="display:grid;gap:6px">
+    <p>Send this link to everyone. They tap it, type a name and pick an avatar. No app or account needed.</p>
+    <input id="inv" readonly aria-label="Invite link" style="max-width:520px">
+    <div class="row"><button class="go" id="shareIt">Send the link</button><button id="copyIt">Copy the link</button></div>
+    <p id="shMsg" role="status"></p>
+    <p>Keep this screen open and unlocked: it runs the game.</p>
+  </div>
+  <div id="mine" hidden><div id="mineFace"></div><p id="mineTxt"></p><button id="tryIt">Test my noise</button></div>
+  <div id="join" style="display:grid;gap:14px">
+    <p id="jt" style="font-weight:800;font-size:21px"></p>
+    <div id="avs"></div>
+    <label for="jn" style="font-weight:600;max-width:420px">Your name<input id="jn" maxlength="16" autocomplete="off"></label>
+    <div class="row"><button class="go" id="joinBtn">Join</button></div>
+    <p id="jerr" role="alert"></p>
+  </div>
+  <p id="lobbyMsg" role="status" style="font-size:19px"></p>
+  <p style="font-weight:800">Players so far</p>
+  <ul id="crew"></ul>
+  <div class="row host"><button class="go" id="begin"></button><button id="lobbyBack">Back to start</button></div>
+</section>
+
+<section id="quiz" hidden>
+  <style>
+  #quiz{gap:18px}
+  #opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;list-style:none;margin:0;padding:0}
+  #opts li{background:var(--paper);color:var(--ink);border-radius:12px;overflow:hidden}
+  .opt{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;width:100%;height:100%;padding:14px 16px;font-size:clamp(18px,2.4vw,23px);font-weight:600;line-height:1.25;min-height:76px;background:none;color:inherit;text-align:left;border-radius:12px}
+  .opt span{flex:1}.opt .face{width:36px;height:36px}button.opt[aria-pressed=true]{background:var(--ink);color:#fff}.opt i{color:var(--ink)}
+  #verdict{font-weight:800;font-size:19px}#board span{display:flex;align-items:center;gap:6px}#board em{font-style:normal;font-size:15px}
+  #opts i{flex:none;width:44px;height:44px;border-radius:50%;background:var(--gold);display:grid;place-items:center;font:400 22px "Alfa Slab One",serif}
+  #opts.rev li{background:var(--pale)}#opts.rev li.ok{background:var(--ink);color:#fff}#opts.rev li.ok i{color:var(--ink)}
+  #ans{display:grid;gap:16px}#why{font-size:19px}#intro{font-size:clamp(19px,2.6vw,23px);line-height:1.45}#show{background:var(--ink);color:#fff;border-radius:12px;padding:14px 16px;font-size:18px}#show b{display:block;color:var(--gold)}
+  .badge{background:#fff;color:var(--ink);border:3px solid var(--ink)}
+  .badge[aria-pressed=true]{background:var(--ink);color:var(--gold)}.badge[aria-pressed=true]::after{content:' \2713'}
+  #board{display:flex;flex-wrap:wrap;gap:8px 26px;border-top:2px solid var(--ink);padding-top:16px}
+  #board b{font-size:24px;margin-left:6px}
+  </style>
+  <p id="meta" style="font-weight:600"></p>
+  <p id="intro"></p>
+  <h2 id="qt" tabindex="-1"></h2>
+  <ol id="opts"></ol>
+  <p id="verdict" role="status" hidden></p>
+  <div id="ans" hidden>
+    <p id="why"></p>
+    <p id="show"></p>
+    <p id="whoT" class="host" style="font-weight:800"></p>
+    <div class="row host" id="who"></div>
+  </div>
+  <div class="row host"><button class="go" id="next"></button><button id="back">Back</button></div>
+  <div id="board" aria-label="Scores"></div>
+</section>
+
+<section id="tie" hidden>
+  <h2 tabindex="-1">We have a tie</h2>
+  <p style="font-size:20px">In what year was the Book of Mormon first published? Tied players write down a guess in secret. Closest wins the higher place.</p>
+  <div id="guesses" style="display:grid;gap:12px;max-width:420px"></div>
+  <p id="tieIn" role="status"></p>
+  <p id="tieErr" role="alert"></p>
+  <div class="row host"><button class="go" id="settle">Settle it</button><button id="tieBack">Back to the last question</button></div>
+</section>
+
+<section id="pick" hidden>
+  <style>
+  #rank{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+  #rank li{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline;border-top:2px solid var(--ink);padding-top:8px;font-size:19px}
+  #rank b{font-size:22px}#rank span:last-child{margin-left:auto;font-weight:800}
+  </style>
+  <h2 id="pt" tabindex="-1"></h2>
+  <p id="pd"></p>
+  <div class="seats" id="pickSeats"></div>
+  <div class="row host"><button id="undo">Undo last pick</button><button id="again">New game</button></div>
+  <ol id="rank"></ol>
+  <div id="prep" hidden style="display:grid;gap:8px">
+    <h2>Before the curtain goes up</h2>
+    <p>The show is very rude, with strong language, sexual jokes and dark humour. It also plays on racial stereotypes for shock and laughs, especially in the second act, and some people find that uncomfortable. It also uses strobe lighting, haze and gunshot effects. It runs for about 2 hours 20 minutes with the interval.</p>
+    <p>It exaggerates for laughs, so don't take every line as real belief.</p>
+  </div>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+{
+// Live link between phones. The host's page has no code in its address; players open the same address with #CODE.
+const code=(location.hash.match(/^#([a-z0-9]{6})$/)||[])[1],isHost=!code;
+let mine;try{mine=localStorage.getItem('bom-code')}catch(e){}
+if(!/^[a-z0-9]{6}$/.test(mine||'')){mine=Array.from(crypto.getRandomValues(new Uint8Array(6)),x=>'abcdefghjkmnpqrstuvwxyz23456789'[x%31]).join('');try{localStorage.setItem('bom-code',mine)}catch(e){}}
+window.INVITE=location.href.split('#')[0]+'#'+mine;
+const make=()=>{const ps=new Map([['me',{}]]),hs=[],pc=[],conns=new Map();let peer,up,last;
+ const mk=k=>({peer:k,by:null,kind:'viewer',sameTab:k=='me',isMe:k=='me',presence:ps.get(k)||{}});
+ const all=()=>[...ps.keys()].map(mk),fire=j=>pc.forEach(f=>f({peers:all(),joined:j.map(mk),left:[],updated:[]}));
+ const O=window.PEER_OPTS||{};
+ const hostUp=()=>{peer=new Peer('bomquiz-'+mine,O);
+  peer.on('connection',c=>{c.on('open',()=>{conns.set(c.connectionId,c);ps.set(c.connectionId,{});fire([c.connectionId])});
+   c.on('data',d=>{if(!conns.has(c.connectionId)||!d||typeof d!='object')return;ps.set(c.connectionId,{m:d.m&&typeof d.m=='object'?d.m:undefined});fire([])});
+   const bye=()=>{conns.delete(c.connectionId);ps.delete(c.connectionId);fire([])};c.on('close',bye);c.on('error',bye)});
+  peer.on('disconnected',()=>setTimeout(()=>{if(!peer.destroyed)try{peer.reconnect()}catch(e){}},1500));
+  peer.on('error',e=>{const p=peer;setTimeout(()=>{if(p==peer&&(p.destroyed||e.type=='unavailable-id')){p.destroy();hostUp()}},4000)})};
+ const dial=()=>{if(up&&up.open&&Date.now()-last<11000)return;
+  if(!peer||peer.destroyed){peer=new Peer(O);peer.on('open',dial);peer.on('error',()=>{});return}
+  if(peer.disconnected){try{peer.reconnect()}catch(e){peer.destroy()}return}
+  if(!peer.open)return;if(up)up.close();
+  const c=up=peer.connect('bomquiz-'+code,{reliable:true});
+  c.on('open',()=>{last=Date.now();c.send({m:ps.get('me').m||null})});
+  c.on('data',d=>{last=Date.now();if(d&&d.S)hs.forEach(h=>h({data:d.S,sameTab:false}))})};
+ if(isHost)hostUp();else{dial();setInterval(dial,5000);addEventListener('visibilitychange',()=>document.hidden||dial())}
+ return{peers:all,on:(t,h)=>hs.push(h),onPeers:f=>{pc.push(f);setTimeout(()=>fire([]),0)},
+  emit:async(t,S)=>{if(isHost)conns.forEach(c=>c.open&&c.send({S}))},
+  presence:async p=>{ps.set('me',{...ps.get('me'),...p});if(!isHost&&up&&up.open)up.send(p)}}};
+let R;window.claude={use:async n=>n=='user'?{canEdit:async()=>isHost}:n=='room'&&window.Peer?R=R||make():null};
+}
+</script>
+<script>
+{
+const $=i=>document.getElementById(i),SEATS=[39,40,41,42,43],YEAR=1830,KEY='bom-quiz-2';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const R=['Knock knock','The golden plates','Curtain up'];
+const Q=[
+[
+0,
+"What are they doing at your door?",
+[
+"Selling vacuum cleaners",
+"Sharing their faith",
+"Asking for directions",
+"Collecting old clothes"
+],
+1,
+"They're missionaries, and they'd love to tell you about their church."
+],
+[
+0,
+"How do missionaries travel?",
+[
+"Alone",
+"With their parents",
+"In pairs",
+"In groups of ten"
+],
+2,
+"In pairs, called companions. They live together and do almost everything together."
+],
+[
+0,
+"What title is on a young man's name badge?",
+[
+"Elder",
+"Father",
+"Captain",
+"Brother"
+],
+0,
+"Elder, even if he's only 18. Young women use Sister."
+],
+[
+0,
+"Which of these drinks do they avoid?",
+[
+"Orange juice",
+"Milk",
+"Hot chocolate",
+"Coffee"
+],
+3,
+"Coffee. Regular tea and alcohol are out too, and so is smoking."
+],
+[
+1,
+"Who started it all?",
+[
+"Elvis Presley",
+"Joseph Smith",
+"Abraham Lincoln",
+"Buffalo Bill"
+],
+1,
+"Joseph Smith. Members see him as a prophet."
+],
+[
+1,
+"What did he say was buried there?",
+[
+"A crown",
+"A treasure map",
+"Golden plates",
+"A silver sword"
+],
+2,
+"Golden plates covered in ancient writing. He said he translated them, and that became the Book of Mormon."
+],
+[
+1,
+"Where does most of its story take place?",
+[
+"The Americas",
+"Ancient Rome",
+"Egypt",
+"Outer space"
+],
+0,
+"The Americas. It tells of ancient families who sailed there from the Holy Land, and says Jesus visited their descendants."
+],
+[
+1,
+"Where did they settle?",
+[
+"Las Vegas",
+"Hollywood",
+"New York",
+"Salt Lake City"
+],
+3,
+"Salt Lake City, Utah. It's still the church's home today."
+],
+[
+2,
+"The people behind the musical also made which cartoon?",
+[
+"The Simpsons",
+"South Park",
+"Family Guy",
+"Bluey"
+],
+1,
+"South Park. That tells you how cheeky it's going to be."
+],
+[
+2,
+"Roughly how many countries are there in Africa?",
+[
+"5",
+"18",
+"33",
+"54"
+],
+3,
+"54, with well over a billion people and more than a thousand languages. There's no single “African” way of life."
+],
+[
+2,
+"Who asked the writers to rethink how it shows Africans?",
+[
+"The King",
+"Its own Black cast members",
+"The police",
+"A rival musical"
+],
+1,
+"In 2020, Black actors from the Broadway show wrote to the writers with their concerns. Changes followed, to make it clearer what is being mocked and to give the main Black female character more weight."
+],
+[
+2,
+"How did the real church respond?",
+[
+"It bought ads in the show's program",
+"It sued the writers",
+"It wrote a rival musical",
+"It sent a choir to protest"
+],
+0,
+"It bought ads in the program, inviting the audience to read the actual book. Very good sports!"
+]
+];
+// [introduction, spoiler-free note for the show], same order as Q
+const NOTES=[
+[
+"You've probably met them: two smiling young people in neat white shirts and name badges.",
+"The main characters are missionaries, so now you know what their job is."
+],
+[
+"Many go on a mission at just 18 or 19. Young men usually spend two years away from home.",
+"When you see two missionaries side by side, you'll know they're companions."
+],
+[
+"Missionaries put their first names away while they serve, and go by a title and surname.",
+"You'll hear “Elder” a lot. It's a title, not a first name, and it has nothing to do with age."
+],
+[
+"Members try to live a clean, healthy, family-centred life, and they follow a few rules to do it.",
+"If anyone on stage makes a fuss about coffee, you'll get the joke."
+],
+[
+"The faith began in America about 200 years ago, with a farm boy who said God and Jesus had appeared to him.",
+"If you hear the name Joseph Smith, you'll know he's the founder."
+],
+[
+"He said an angel named Moroni told him about something hidden in a hill near his home.",
+"If someone mentions Moroni or the plates, you'll know the story behind them."
+],
+[
+"Members are Christians who read the Bible, and the Book of Mormon as well.",
+"This is the book that gives the musical its name."
+],
+[
+"The early followers packed up their wagons and headed west to find a place of their own.",
+"If you hear Salt Lake City or Utah, think of it as the church's home base."
+],
+[
+"Now for the show itself. It's a big, bright musical that makes fun of just about everything.",
+"Expect rude jokes and very catchy songs."
+],
+[
+"The show also has African characters, and it leans on old clichés about Africa: that it's all one place, poor, sick and dangerous. So let's start with the real thing.",
+"What you'll see on stage is a cartoon, not a picture of real people or real places."
+],
+[
+"The writers say the joke is on outsiders who believe those clichés. Not everyone agrees: some people feel Africans still end up as the punchline.",
+"It's fine to laugh, and fine to feel uncomfortable. Ask yourself who each joke is really about, then compare notes afterwards."
+],
+[
+"Imagine a hit musical that makes fun of your religion and borrows the name of your holy book.",
+"You can laugh along. Just remember that real people believe this, and many of them took the joke well."
+]
+];
+const AVB='<circle cx="30" cy="30" r="30" fill="',eye=(a,b,y,r=3.5)=>`<circle cx="${a}" cy="${y}" r="${r}" fill="#111"/><circle cx="${b}" cy="${y}" r="${r}" fill="#111"/>`;
+// Each avatar: name, noise in words, picture, notes [wave, pitches, start, length, low-pass Hz, wobble Hz, wobble depth]
+const AV=[
+["Bell","Ding-dong",AVB+'#c8283c"/><path d="M12 42q6-5 6-18a12 12 0 0 1 24 0q0 13 6 18z" fill="#f7bd2b"/><circle cx="30" cy="46" r="5" fill="#fff"/>'+eye(25,35,28,2.5)+'<path d="M25 34q5 4 10 0" fill="none" stroke="#111" stroke-width="2"/>',[["sine",[1319],0,.7],["sine",[1047],.35,.9]]],
+["Duck","Quack quack",AVB+'#2f7fc1"/><circle cx="30" cy="27" r="17" fill="#ffe04d"/>'+eye(23,37,23)+'<ellipse cx="30" cy="34" rx="12" ry="6" fill="#f07818"/><path d="M19 34h22" stroke="#a84a06" stroke-width="1.5"/>',[["sawtooth",[320,190],0,.2,1400],["sawtooth",[320,180],.27,.24,1400]]],
+["Frog","Ribbit",AVB+'#ffd9e0"/><circle cx="19" cy="19" r="8" fill="#3c9a42"/><circle cx="41" cy="19" r="8" fill="#3c9a42"/><ellipse cx="30" cy="34" rx="20" ry="15" fill="#3c9a42"/><circle cx="19" cy="18" r="5" fill="#fff"/><circle cx="41" cy="18" r="5" fill="#fff"/>'+eye(19,41,18,2.5)+'<path d="M17 35q13 11 26 0" fill="none" stroke="#111" stroke-width="2.5"/>',[["square",[95,130],0,.2,900,32,60],["square",[150,260],.24,.2,1300,32,80]]],
+["Cat","Meow",AVB+'#5b3f8f"/><path d="M13 30V11l12 8h10l12-8v19a17 17 0 0 1-34 0z" fill="#f2953a"/>'+eye(23,37,28)+'<path d="M27 34h6l-3 4zM30 38q-4 5-8 1M30 38q4 5 8 1M8 32l10 2M8 39l10-1M52 32l-10 2M52 39l-10-1" fill="none" stroke="#111" stroke-width="1.8"/>',[["sawtooth",[480,920,760,420],0,.75,1700]]],
+["Robot","Bleep bloop",AVB+'#111"/><path d="M30 16V8" stroke="#ddd" stroke-width="3"/><circle cx="30" cy="8" r="4" fill="#f7bd2b"/><rect x="13" y="16" width="34" height="30" rx="5" fill="#cfd5da"/><rect x="18" y="22" width="9" height="9" fill="#1c8ad0"/><rect x="33" y="22" width="9" height="9" fill="#1c8ad0"/><path d="M20 39h20M25 36v6M30 36v6M35 36v6" stroke="#111" stroke-width="2"/>',[["square",[660],0,.1,3000],["square",[990],.12,.1,3000],["square",[440],.24,.1,3000],["square",[1320],.36,.16,3000]]],
+["Ghost","Wooooo",AVB+'#26405e"/><path d="M14 48V27a16 16 0 0 1 32 0v21l-5-5-6 5-5-5-5 5-6-5z" fill="#fff"/>'+eye(24,36,26)+'<ellipse cx="30" cy="35" rx="4" ry="5" fill="#111"/>',[["sine",[330,720,300],0,1.3,0,6,18]]],
+["Cow","Moooo",AVB+'#58a869"/><path d="M14 16q-2-8 6-8M46 16q2-8-6-8" fill="none" stroke="#f3e3b5" stroke-width="4"/><ellipse cx="30" cy="28" rx="17" ry="18" fill="#fff"/><path d="M31 10q16 1 16 18-10 4-16-6z" fill="#222"/><circle cx="23" cy="25" r="3.5" fill="#111"/><circle cx="38" cy="25" r="3.5" fill="#fff"/><ellipse cx="30" cy="40" rx="14" ry="9" fill="#f5a9b4"/>'+eye(25,35,39,2),[["sawtooth",[115,165,150,100],0,1.1,620]]],
+["Alien","Zap zap zap",AVB+'#e2559b"/><path d="M30 52C14 42 9 30 13 20a18 18 0 0 1 34 0c4 10-1 22-17 32z" fill="#8de05a"/><ellipse cx="22" cy="28" rx="5" ry="8" transform="rotate(-25 22 28)" fill="#111"/><ellipse cx="38" cy="28" rx="5" ry="8" transform="rotate(25 38 28)" fill="#111"/><path d="M26 43h8" stroke="#111" stroke-width="2"/>',[["sine",[1900,260],0,.16],["sine",[1900,260],.19,.16],["sine",[2300,200],.38,.28]]]];
+const face=i=>AV[i]?`<svg class="face" viewBox="0 0 60 60" aria-hidden="true">${AV[i][2]}</svg>`:'';
+let ac;
+function noise(i){try{
+ try{navigator.audioSession.type='playback'}catch(e){}
+ ac=ac||new(window.AudioContext||webkitAudioContext)();ac.resume();const T=ac.currentTime+.03;
+ for(const[w,f,s,d,lp,vr,vd]of AV[i][3]){const o=ac.createOscillator(),g=ac.createGain();let end=g;o.type=w;
+  f.forEach((x,k)=>k?o.frequency.exponentialRampToValueAtTime(x,T+s+d*k/(f.length-1)):o.frequency.setValueAtTime(x,T+s));
+  if(vr){const l=ac.createOscillator(),lg=ac.createGain();l.frequency.value=vr;lg.gain.value=vd;l.connect(lg).connect(o.frequency);l.start(T+s);l.stop(T+s+d)}
+  if(lp){const b=ac.createBiquadFilter();b.type='lowpass';b.frequency.value=lp;o.connect(b).connect(g)}else o.connect(g);
+  g.gain.setValueAtTime(.0001,T+s);g.gain.exponentialRampToValueAtTime(.5,T+s+.02);g.gain.exponentialRampToValueAtTime(.0001,T+s+d);
+  end.connect(ac.destination);o.start(T+s);o.stop(T+s+d+.02)}}catch(e){}}
+
+const rid=()=>Math.random().toString(36).slice(2,10);
+const store=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k));localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}};
+const fresh=()=>({n:Q.length,v:'home',names:[],q:0,rev:false,got:{},guess:{},rnd:SEATS.map(()=>Math.random()),order:[],picks:[],live:false,game:rid(),ids:[],avs:[],by:[],ans:{},gone:[],e:0});
+const fix=x=>x&&x.n===Q.length?{...fresh(),...x}:null;
+let S=fresh(),old=fix(store(KEY)),role='solo',room=null,editor=false,heard=0,av=-1;
+// M is this phone's own message to the host
+let M=store('bom-me')||{id:rid()};store('bom-me',M);
+const me=()=>S.ids.indexOf(M.id),player=()=>role=='player',live=()=>S.live;
+
+const seat=(n,name,tag,off)=>`<${tag} class="seat" ${tag=='button'?`data-n="${n}" ${off?'disabled':''} aria-label="Seat ${n}${name?', '+esc(name):''}"`:''}><svg viewBox="0 0 100 124" aria-hidden="true">
+<path d="M14 92V26Q14 4 50 4t36 22v66z" fill="${name?'#f7bd2b':'#d3283f'}"/><path d="M70 7q16 6 16 19v66H74z" fill="#000" opacity=".16"/><path d="M22 84V30Q22 12 50 12" fill="none" stroke="#fff" stroke-width="2.5" opacity=".45"/>
+<rect x="12" y="80" width="76" height="24" rx="9" fill="${name?'#cf9410':'#a81a2f'}"/><path d="M4 66q0-7 7-7t7 7v44H4zM82 66q0-7 7-7t7 7v44H82z" fill="#4a4a4a"/><path d="M20 104h60v20H20z" fill="#333"/>
+<circle cx="50" cy="42" r="19" fill="#fff"/><text x="50" y="50" text-anchor="middle" font-family="Alfa Slab One,serif" font-size="22" fill="#111">${n}</text></svg><b>${esc(name||'')}</b></${tag}>`;
+const pts=i=>Q.reduce((t,q,k)=>t+((S.got[k]||[]).includes(i)?(q[0]==2?2:1):0),0);
+const tied=()=>S.names.map((_,i)=>i).filter(i=>S.names.some((_,j)=>j!=i&&pts(j)==pts(i)));
+const inNow=()=>player()?S.in||[]:Object.keys(S.ans[S.q]||{}).map(Number);
+const guessed=()=>player()?S.gin||[]:tied().filter(i=>S.guess[i]!=null);
+function rank(){const d=i=>S.guess[i]==null?1e4:Math.abs(S.guess[i]-YEAR);
+ S.order=S.names.map((_,i)=>i).sort((a,b)=>pts(b)-pts(a)||d(a)-d(b)||S.rnd[a]-S.rnd[b]);S.picks=[];S.e++;go('pick')}
+// Redraw a block only when it changed, so a tap is never lost halfway through
+const H=(id,h)=>{const x=$(id);if(x._h!==h){x._h=h;x.innerHTML=h}};
+const IDS=['opts','who','board','guesses','pickSeats','rank','crew'];
+function go(v){S.v=v;IDS.forEach(i=>$(i)._h=null);draw();top_()}
+function top_(){scrollTo(0,0);const h=$(S.v).querySelector('h1,h2');h&&h.focus({preventScroll:true})}
+function draw(){
+ document.body.className=role;
+ for(const v of['home','lobby','quiz','tie','pick'])$(v).hidden=S.v!=v;
+ const m=me();
+ if(S.v=='lobby'){
+  const full=S.names.length>=5&&m<0;
+  $('lt').textContent=m>=0&&player()?"You're in!":player()?'Join the quiz':'Waiting for players';
+  $('join').hidden=m>=0||full;$('jt').textContent=player()?'Pick your avatar':"Playing too? Pick your avatar";
+  $('mine').hidden=m<0;if(m>=0){H('mineFace',face(S.avs[m]));$('mineTxt').textContent=`${S.names[m]} the ${AV[S.avs[m]][0]}`}
+  const taken=S.avs.concat(room?room.peers().filter(p=>p.presence.m&&p.presence.m.id!=M.id).map(p=>p.presence.m.av):[]);
+  document.querySelectorAll('#avs button').forEach((b,i)=>{b.disabled=taken.includes(i);b.setAttribute('aria-pressed',av==i)});
+  H('crew',S.names.map((n,i)=>`<li>${face(S.avs[i])}<b>${esc(n)}</b>${player()?'':`<button data-x="${i}" aria-label="Remove ${esc(n)}">Remove</button>`}</li>`).join('')||'<li>Nobody yet</li>');
+  $('lobbyMsg').textContent=full?'This game already has five players.':player()?(!heard?'Waiting for the host to open the game.':m>=0?'Waiting for the host to start.':''):'';
+  $('begin').disabled=S.names.length<2;$('begin').textContent=S.names.length<2?'Need at least two players':`Start with ${S.names.length} players`}
+ if(S.v=='quiz'){const q=Q[S.q],got=S.got[S.q]||[],inn=inNow(),mine=M.game==S.game&&M.q==S.q?M.a:null,can=live()&&m>=0&&!S.rev;
+  $('meta').textContent=`Round ${q[0]+1}: ${R[q[0]]}${q[0]==2?' (double points)':''}. Question ${S.q+1} of ${Q.length}`;
+  $('qt').textContent=q[1];$('opts').className=S.rev?'rev':'';
+  H('opts',q[2].map((o,i)=>{const t=can?'button':'div',chose=live()&&S.rev?Object.entries(S.ans[S.q]||{}).filter(x=>x[1]==i).map(x=>face(S.avs[x[0]])).join(''):'';
+   return`<li class="${S.rev&&i==q[3]?'ok':''}"><${t} ${can?`data-a="${i}" aria-pressed="${mine===i}"`:''} class="opt"><i>${i+1}</i><span>${o}</span>${chose}</${t}></li>`}).join(''));
+  $('verdict').hidden=!live()||m<0;
+  $('verdict').textContent=!S.rev?(mine!=null?`Your answer: ${q[2][mine]}. You can change it until the answer is revealed.`:'Tap your answer.'):got.includes(m)?`You got it! ${q[0]==2?'2 points':'1 point'}.`:'Not this time.';
+  $('ans').hidden=!S.rev;$('why').textContent=q[4];$('intro').textContent=NOTES[S.q][0];$('intro').hidden=S.rev;$('show').innerHTML='<b>Good to know for the show</b>'+NOTES[S.q][1];
+  $('whoT').textContent=live()?'Marked automatically. Tap a name to fix a mistake.':'Who got it right?';
+  H('who',S.names.map((n,i)=>`<button class="badge" data-i="${i}" aria-pressed="${got.includes(i)}">${esc(n)}</button>`).join(''));
+  $('next').textContent=!S.rev?'Reveal the answer'+(live()?` (${inn.length} of ${S.names.length} in)`:''):S.q<Q.length-1?'Next question':'See who won';
+  H('board',S.names.map((n,i)=>`<span>${live()?face(S.avs[i]):''}${esc(n)}<b>${pts(i)}</b>${live()&&!S.rev&&inn.includes(i)?' <em>answered</em>':''}</span>`).join(''))}
+ if(S.v=='tie'){const t=tied(),g=guessed();
+  H('guesses',(live()?t.filter(i=>i==m):t).map(i=>`<label style="font-weight:600">${esc(S.names[i])} (${pts(i)} points)<input id="g${i}" data-i="${i}" inputmode="numeric" maxlength="4" autocomplete="off" value="${live()?(M.game==S.game&&M.y)||'':S.guess[i]??''}"></label>`).join('')+(live()&&t.includes(m)?'<button class="go" id="sendY">Send my guess</button>':''));
+  $('tieIn').textContent=live()?t.map(i=>`${S.names[i]}: ${g.includes(i)?'guess is in':'still thinking'}`).join('. ')+'.':''}
+ if(S.v=='pick'){const k=S.picks.length,done=k>=S.order.length,nm=i=>S.names[S.order[i]],turn=S.order[k]===m;
+  $('pt').textContent=done?'Seats are sorted':k==0?`${nm(0)} wins! ${player()&&!turn?'Choosing a seat':'Choose your seat'}`:player()&&!turn?`${nm(k)} is choosing a seat`:`${nm(k)}, choose your seat`;
+  $('pd').textContent=(done?(k<5?'Any empty seat is for the host.':'See you at the theatre.'):`${SEATS.length-k} seats left.${player()&&!turn?'':' Tap one to claim it.'}`)+(k==0||done?` ${nm(0)} also wins the drink and snack combo.`:'');
+  H('pickSeats',SEATS.map(n=>{const p=S.picks.indexOf(n);return seat(n,p<0?'':nm(p),'button',p>=0||done||(player()&&!turn))}).join(''));
+  $('undo').hidden=!k||player();$('prep').hidden=!done;
+  H('rank',S.order.map((i,p)=>`<li><span>${p+1}.</span>${live()?face(S.avs[i]):''}<b>${esc(S.names[i])}</b><span>${pts(i)} points${S.guess[i]!=null?`, guessed ${S.guess[i]} (it was ${YEAR})`:''}</span><span>${S.picks[p]?'Seat '+S.picks[p]:''}</span></li>`).join(''))}
+ if(S.v!='home'&&!player())store(KEY,S);
+ if(role=='host')tell();
+}
+
+// ---- live play: the host's screen owns the game; phones only send their own choices
+const pub=()=>({...S,by:[],gone:[],ans:S.rev?{[S.q]:S.ans[S.q]||{}}:{},in:inNow(),gin:S.v=='tie'?guessed():[],guess:S.v=='pick'?S.guess:{}});
+function tell(){room&&room.emit('host',pub()).catch(()=>{})}
+function send(p){Object.assign(M,p);store('bom-me',M);if(role=='host'){take(M,null,true);draw()}else room&&room.presence({m:M}).catch(()=>{})}
+// Read one phone's message. Everything in it is checked before it is used.
+function take(m,by,own){
+ if(!m||typeof m.id!='string'||m.id.length>12)return false;let i=S.ids.indexOf(m.id),ch=false;
+ if(i<0&&by&&S.v!='lobby'){const j=S.by.indexOf(by);if(j>=0&&room&&!room.peers().some(p=>p.presence.m&&p.presence.m.id==S.ids[j])&&S.ids[j]!=M.id){S.ids[j]=m.id;i=j;ch=true}}
+ const a=m.av,nm=typeof m.name=='string'?m.name.trim().slice(0,16):'';
+ if(i<0){if(!['lobby','quiz'].includes(S.v)||S.names.length>=5||!nm||!Number.isInteger(a)||!AV[a]||S.avs.includes(a)||S.gone.includes(m.j))return ch;
+  S.ids.push(m.id);S.names.push(nm);S.avs.push(a);S.by.push(own?null:by||null);return true}
+ if(m.game!==S.game)return ch;
+ if(S.v=='quiz'&&!S.rev&&m.q===S.q&&[0,1,2,3].includes(m.a)){const t=S.ans[S.q]=S.ans[S.q]||{};if(t[i]!==m.a){t[i]=m.a;ch=true}}
+ if(S.v=='tie'&&/^\d{1,4}$/.test(m.y)&&S.guess[i]!==+m.y&&tied().includes(i)){S.guess[i]=+m.y;ch=true}
+ if(S.v=='pick'&&m.e===S.e&&m.k===S.picks.length&&S.order[m.k]===i&&SEATS.includes(m.s)&&!S.picks.includes(m.s)){S.picks.push(m.s);ch=true}
+ return ch}
+function hear(x){if(role=='host'||x.sameTab)return;const d=x.data;heard=Date.now();$('net').hidden=true;
+ if(role=='solo'){$('joinLive').hidden=false;return}
+ const n=fix(d);if(!n||!n.live)return;const move=n.v!=S.v||n.q!=S.q||n.rev!=S.rev;
+ S=n;if(move)IDS.forEach(i=>$(i)._h=null);draw();if(move)top_()}
+async function connect(){
+ if(!window.claude?.use)return showSolo('');
+ const slow=setTimeout(()=>showSolo('Still checking whether phones can connect.'),7000);
+ const u=await claude.use('user').catch(()=>null);editor=(await u?.canEdit?.())??false;
+ room=await claude.use('room').catch(()=>null);clearTimeout(slow);
+ if(!room)return showSolo("Phones can't connect right now. Check the internet connection and reload. The one-screen game still works.");
+ const dead=()=>{room=null;if(player()){S=fresh();role='solo';draw()}showSolo("This phone couldn't connect. Reload to try again.")};
+ room.on('host',hear,dead);
+ room.onPeers(c=>{if(role=='host'){let ch=false;for(const p of c.peers)if(p.kind=='viewer'&&!p.sameTab)ch=take(p.presence.m,p.by)||ch;if(ch)draw();else if(c.joined.length)tell()}
+  else if(S.v=='lobby')draw()});
+ setInterval(()=>{if(role=='host')tell();else if(player()&&heard)$('net').hidden=Date.now()-heard<12000},3000);
+ if(role=='host')return draw();
+ if(editor){showSolo('');$('live').hidden=false}else if(S.v=='home')joinAs()}
+function showSolo(t){$('conn').textContent=t;$('conn').hidden=!t;$('solo').hidden=false}
+function joinAs(){role='player';heard=0;S={...fresh(),v:'lobby',live:true};$('jn').value=M.name||'';if(M.name)room.presence({m:M}).catch(()=>{});draw();top_()}
+function host(s){role='host';S=s;S.live=true;go(S.v=='home'?'lobby':S.v);$('jn').value=M.name||''}
+
+$('heroSeats').innerHTML=SEATS.map(n=>seat(n,'','div')).join('');
+$('names').innerHTML=SEATS.map((_,i)=>`<label for="n${i}">Player ${i+1}<input id="n${i}" maxlength="16" autocomplete="off"></label>`).join('');
+$('avs').innerHTML=AV.map((a,i)=>`<button data-v="${i}" aria-pressed="false">${face(i)}<b>${a[0]}</b><span>${a[1]}</span></button>`).join('');
+$('avs').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;av=+b.dataset.v;noise(av);draw()};
+$('joinBtn').onclick=()=>{const n=$('jn').value.trim();
+ if(!n){$('jerr').textContent='Type your name first.';$('jn').focus();return}
+ if(av<0||$('avs').children[av].disabled){$('jerr').textContent='Pick an avatar that nobody has taken.';return}
+ $('jerr').textContent='';noise(av);send({name:n,av,j:rid()});if(player())$('lobbyMsg').textContent='Joining…'};
+$('inv').value=INVITE;$('inv').onfocus=e=>e.target.select();
+$('copyIt').onclick=()=>navigator.clipboard.writeText(INVITE).then(()=>$('shMsg').textContent='Link copied.',()=>{$('inv').select();$('shMsg').textContent='Press and hold the link to copy it.'});
+$('shareIt').onclick=()=>navigator.share?navigator.share({title:'Book of Mormon family quiz',text:'Join the quiz!',url:INVITE}).catch(()=>{}):$('copyIt').click();
+$('tryIt').onclick=()=>noise(S.avs[me()]);
+$('crew').onclick=e=>{const b=e.target.closest('[data-x]');if(!b||player())return;const i=+b.dataset.x,p=room?.peers().find(p=>p.presence.m?.id==S.ids[i]),j=S.ids[i]==M.id?M.j:p?.presence.m.j;
+ if(j)S.gone.push(j);for(const k of['ids','names','avs','by'])S[k].splice(i,1);draw()};
+$('begin').onclick=()=>go('quiz');
+$('lobbyBack').onclick=()=>{role='solo';S=fresh();go('home')};
+$('live').onclick=()=>host(fresh());$('joinLive').onclick=joinAs;
+$('start').onclick=()=>{const n=SEATS.map((_,i)=>$('n'+i).value.trim()).filter(Boolean);
+ if(n.length<2){$('err').textContent='Add at least two names to start.';$('n0').focus();return}
+ role='solo';S=fresh();S.names=n;go('quiz')};
+$('resume').onclick=()=>{if(old.live&&room&&editor)host(old);else{S=old;S.live=false;go(S.v=='lobby'?'home':S.v)}};
+$('opts').onclick=e=>{const b=e.target.closest('[data-a]');if(!b||S.rev)return;noise(S.avs[me()]);send({game:S.game,q:S.q,a:+b.dataset.a});if(player())draw()};
+$('next').onclick=()=>{if(!S.rev){S.rev=true;if(live()&&!S.got[S.q])S.got[S.q]=Object.entries(S.ans[S.q]||{}).filter(x=>x[1]==Q[S.q][3]).map(x=>+x[0]);draw();return top_()}
+ if(S.q<Q.length-1){S.q++;S.rev=!!S.got[S.q];return go('quiz')}
+ S.guess={};tied().length?go('tie'):rank()};
+$('back').onclick=()=>{if(S.rev&&!live()&&!(S.got[S.q]||[]).length){S.rev=false;return draw()}
+ if(S.q){S.q--;S.rev=true;go('quiz')}else if(live())go('lobby');else{old=S;S={...S,v:'home'};$('resume').hidden=false;go('home')}};
+$('who').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i,g=S.got[S.q]||[];
+ S.got[S.q]=g.includes(i)?g.filter(x=>x!=i):[...g,i];draw();$('who').children[i].focus()};
+$('guesses').oninput=e=>{if(live())return;const x=e.target.value.trim();if(/^\d{1,4}$/.test(x))S.guess[e.target.dataset.i]=+x;else delete S.guess[e.target.dataset.i]};
+$('guesses').onclick=e=>{if(e.target.id!='sendY')return;const y=$('guesses').querySelector('input').value.trim();
+ if(!/^\d{1,4}$/.test(y)){$('tieErr').textContent='Type a year, in numbers.';return}$('tieErr').textContent='';noise(S.avs[me()]);send({game:S.game,y})};
+$('settle').onclick=()=>{if(tied().some(i=>S.guess[i]==null)){$('tieErr').textContent='Every tied player needs to give a year.';return}$('tieErr').textContent='';rank()};
+$('tieBack').onclick=()=>go('quiz');
+$('pickSeats').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const n=+b.dataset.n;
+ if(player()){noise(S.avs[me()]);return send({game:S.game,e:S.e,k:S.picks.length,s:n})}
+ S.picks.push(n);draw();$('pt').focus({preventScroll:true})};
+$('undo').onclick=()=>{S.picks.pop();S.e++;draw()};
+$('again').onclick=()=>{const o=S;S=fresh();$('resume').hidden=true;
+ if(role=='host'){Object.assign(S,{live:true,ids:o.ids,names:o.names,avs:o.avs,by:o.by});return go('lobby')}
+ o.names.forEach((x,i)=>$('n'+i).value=x);go('home')};
+const hot=window.claude?.hot;
+const boot=d=>{if(d&&d.S&&d.role!='player'){S=fix(d.S)||fresh();role=d.role||'solo'}
+ if(d)(d.f||[]).forEach((x,i)=>$('n'+i).value=x);
+ if(old&&old.names?.length&&S.v=='home')$('resume').hidden=false;draw();connect()};
+hot?.snapshot?.(()=>({S,role,f:SEATS.map((_,i)=>$('n'+i).value)}));
+hot?.ready?hot.ready(boot):boot(hot?.data);
+}
+</script>
+</body>
+</html>
